@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>바운스 볼 게임</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:sans-serif;
+}
+
+body{
+    background:#111;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+#game{
+    position:relative;
+}
+
+canvas{
+    background:linear-gradient(#1e3c72,#2a5298);
+    border:4px solid white;
+    border-radius:10px;
+}
+
+#ui{
+    position:absolute;
+    top:10px;
+    left:10px;
+    color:white;
+    font-size:20px;
+    font-weight:bold;
+}
+
+#gameover{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    text-align:center;
+    color:white;
+    display:none;
+}
+
+button{
+    margin-top:15px;
+    padding:10px 20px;
+    font-size:18px;
+    cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+
+<canvas id="canvas" width="700" height="500"></canvas>
+
+<div id="ui">
+점수 : <span id="score">0</span>
+</div>
+
+<div id="gameover">
+<h1>GAME OVER</h1>
+<button onclick="restart()">다시 시작</button>
+</div>
+
+</div>
+
+<script>
+
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+
+let score=0;
+
+let paddle={
+    width:120,
+    height:15,
+    x:290,
+    y:470,
+    speed:8
+};
+
+let ball={
+    x:350,
+    y:300,
+    r:10,
+    dx:4,
+    dy:-4
+};
+
+const rows=5;
+const cols=10;
+const brickWidth=60;
+const brickHeight=20;
+const gap=8;
+
+let bricks=[];
+
+function makeBricks(){
+
+bricks=[];
+
+for(let r=0;r<rows;r++){
+
+for(let c=0;c<cols;c++){
+
+bricks.push({
+
+x:20+c*(brickWidth+gap),
+y:40+r*(brickHeight+gap),
+w:brickWidth,
+h:brickHeight,
+alive:true
+
+});
+
+}
+
+}
+
+}
+
+makeBricks();
+
+let right=false;
+let left=false;
+
+document.addEventListener("keydown",e=>{
+
+if(e.key=="ArrowRight"||e.key=="d") right=true;
+if(e.key=="ArrowLeft"||e.key=="a") left=true;
+
+});
+
+document.addEventListener("keyup",e=>{
+
+if(e.key=="ArrowRight"||e.key=="d") right=false;
+if(e.key=="ArrowLeft"||e.key=="a") left=false;
+
+});
+
+function drawBall(){
+
+ctx.beginPath();
+ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);
+ctx.fillStyle="orange";
+ctx.fill();
+
+}
+
+function drawPaddle(){
+
+ctx.fillStyle="white";
+ctx.fillRect(paddle.x,paddle.y,paddle.width,paddle.height);
+
+}
+
+function drawBricks(){
+
+bricks.forEach(b=>{
+
+if(!b.alive)return;
+
+ctx.fillStyle=`hsl(${Math.random()*360},80%,60%)`;
+ctx.fillRect(b.x,b.y,b.w,b.h);
+
+});
+
+}
+
+function update(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+drawBricks();
+drawBall();
+drawPaddle();
+
+if(right && paddle.x<canvas.width-paddle.width)
+paddle.x+=paddle.speed;
+
+if(left && paddle.x>0)
+paddle.x-=paddle.speed;
+
+ball.x+=ball.dx;
+ball.y+=ball.dy;
+
+if(ball.x<ball.r || ball.x>canvas.width-ball.r)
+ball.dx*=-1;
+
+if(ball.y<ball.r)
+ball.dy*=-1;
+
+if(
+ball.y+ball.r>paddle.y &&
+ball.x>paddle.x &&
+ball.x<paddle.x+paddle.width
+){
+
+ball.dy=-Math.abs(ball.dy);
+
+let hit=(ball.x-(paddle.x+paddle.width/2))/40;
+ball.dx=hit*5;
+
+}
+
+bricks.forEach(b=>{
+
+if(!b.alive)return;
+
+if(
+ball.x>b.x &&
+ball.x<b.x+b.w &&
+ball.y-ball.r<b.y+b.h &&
+ball.y+ball.r>b.y
+){
+
+b.alive=false;
+ball.dy*=-1;
+score++;
+
+document.getElementById("score").innerText=score;
+
+}
+
+});
+
+if(ball.y>canvas.height){
+
+document.getElementById("gameover").style.display="block";
+return;
+
+}
+
+if(score===rows*cols){
+
+ctx.fillStyle="white";
+ctx.font="50px sans-serif";
+ctx.fillText("CLEAR!",250,250);
+return;
+
+}
+
+requestAnimationFrame(update);
+
+}
+
+update();
+
+function restart(){
+
+score=0;
+
+document.getElementById("score").innerText=0;
+
+document.getElementById("gameover").style.display="none";
+
+ball.x=350;
+ball.y=300;
+ball.dx=4;
+ball.dy=-4;
+
+paddle.x=290;
+
+makeBricks();
+
+update();
+
+}
+
+</script>
+
+</body>
+</html>
